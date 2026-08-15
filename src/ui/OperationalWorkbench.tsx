@@ -58,7 +58,7 @@ function validTab(value: unknown): value is Tab {
 function loadState(): DemoState {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<DemoState> | null
-    if (saved && validPersona(saved.persona) && validTab(saved.tab) && typeof saved.task === 'string' && typeof saved.policyIndex === 'number') {
+    if (saved && validPersona(saved.persona) && validTab(saved.tab) && typeof saved.task === 'string' && tasks.some((task) => task.id === saved.task) && typeof saved.policyIndex === 'number' && saved.policyIndex >= 0 && saved.policyIndex < policyOptions.length) {
       return { persona: saved.persona, tab: saved.tab, task: saved.task, policyIndex: saved.policyIndex }
     }
   } catch {
