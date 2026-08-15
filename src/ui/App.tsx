@@ -1,148 +1,83 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-export type DemoPersona = "student" | "supporter" | "sponsor" | "lead" | "ops";
-export type DemoScenario = "steady" | "full-week" | "new-campus";
-export type DemoFocus = "overview" | "sharing" | "limits";
+export type DemoPersona = "student" | "parent" | "sponsor" | "careLead" | "ops";
+export type DemoScenario = "orientation" | "full-week" | "pilot";
 
 export interface DemoUiState {
   persona: DemoPersona;
   scenario: DemoScenario;
   showInspector: boolean;
-  focus: DemoFocus;
 }
 
 export interface AppProps {
-  /** Pass this to make the surface controlled; otherwise App is self-contained. */
+  /** Supply state and update it from onStateChange to control this static UI. */
   state?: Partial<DemoUiState>;
   onStateChange?: (next: DemoUiState) => void;
   className?: string;
 }
 
-interface PersonaContent {
-  label: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-  metric: string;
-  metricDetail: string;
-  timelineTitle: string;
-  timeline: Array<{ title: string; detail: string; tone: "warm" | "cool" | "plain" }>;
-  sideTitle: string;
-  sideCopy: string;
-  sideList: string[];
-}
+type Tone = "warm" | "cool" | "plain";
+interface LifecycleStep { title: string; detail: string; tone: Tone; }
+interface PersonaCopy { label: string; eyebrow: string; title: string; description: string; metric: string; metricDetail: string; taskTitle: string; taskDetail: string; coverage: string; approval: string; privacy: string; boundaryTitle: string; boundaryCopy: string; boundaryList: string[]; }
 
-const defaultState: DemoUiState = { persona: "student", scenario: "steady", showInspector: true, focus: "overview" };
-
+const defaults: DemoUiState = { persona: "student", scenario: "orientation", showInspector: true };
 const personas: Array<{ id: DemoPersona; label: string; short: string }> = [
   { id: "student", label: "Student", short: "Student" },
-  { id: "supporter", label: "Parent / supporter", short: "Supporter" },
+  { id: "parent", label: "Parent view", short: "Parent" },
   { id: "sponsor", label: "Sponsor", short: "Sponsor" },
-  { id: "lead", label: "Program lead", short: "Lead" },
-  { id: "ops", label: "Program ops", short: "Ops" },
+  { id: "careLead", label: "Care Lead", short: "Care lead" },
+  { id: "ops", label: "Ops", short: "Ops" },
 ];
-
 const scenarios: Array<{ id: DemoScenario; label: string; description: string }> = [
-  { id: "steady", label: "Steady week", description: "A calm sample week with room between commitments." },
-  { id: "full-week", label: "Full week", description: "A fuller sample week that makes trade-offs visible." },
-  { id: "new-campus", label: "New campus", description: "An early-term sample focused on orientation and choices." },
+  { id: "orientation", label: "Orientation week", description: "An invented first-week task with an unsubmitted request and a visible review boundary." },
+  { id: "full-week", label: "Full week", description: "An invented busy-week task that shows a limited coverage window, not a real availability promise." },
+  { id: "pilot", label: "Sponsor pilot", description: "A fictional sponsor discussion view; it does not represent a school partnership or program enrollment." },
 ];
-
-const content: Record<DemoPersona, PersonaContent> = {
-  student: {
-    label: "Student view", eyebrow: "A private-feeling planning space — simulated", title: "Make a sample week feel a little more yours.",
-    description: "Try a small set of choices, see what you want to share, and leave the rest in your own hands.", metric: "Illustrative: 3 open blocks", metricDetail: "Example only — not a record of anyone’s schedule.", timelineTitle: "This sample week",
-    timeline: [
-      { title: "Choose a starting point", detail: "A short welcome path, shown as an example.", tone: "warm" },
-      { title: "Keep one block open", detail: "A sample boundary that can be changed at any time.", tone: "cool" },
-      { title: "Decide what to share", detail: "The demo shows choices, but never sends them anywhere.", tone: "plain" },
-    ],
-    sideTitle: "Your sharing is a choice", sideCopy: "This concept keeps the sample small: a plan can be visible to you, summarized for a supporter, or left unshared.", sideList: ["No sign-in in this demo", "No messages are sent", "No personal details are collected"],
-  },
-  supporter: {
-    label: "Parent / supporter view", eyebrow: "A bounded family-facing summary — simulated", title: "See the shape of a week, not someone’s whole life.",
-    description: "This sample makes the sharing boundary easy to read: what is offered, what stays private, and what is simply not part of the concept.", metric: "Illustrative: 2 shared choices", metricDetail: "Sample content only — no family account exists here.", timelineTitle: "A limited recap",
-    timeline: [
-      { title: "A student chooses the boundary", detail: "The example begins with student-led sharing.", tone: "warm" },
-      { title: "A short recap appears", detail: "It shows an agreed summary, not a detailed activity log.", tone: "cool" },
-      { title: "The boundary stays visible", detail: "The concept explains what is excluded in plain language.", tone: "plain" },
-    ],
-    sideTitle: "Designed for clarity", sideCopy: "A supporter can understand the shape of the sample without being invited into every detail.", sideList: ["No location history", "No private conversations", "No hidden score or ranking"],
-  },
-  sponsor: {
-    label: "Sponsor view", eyebrow: "A partnership conversation starter — simulated", title: "Explore a program idea without overstating what it can prove.",
-    description: "This view frames a limited pilot conversation around understandable choices, participation boundaries, and learning questions.", metric: "Illustrative: 4 pilot prompts", metricDetail: "Fictional demo number — it is not an outcome or forecast.", timelineTitle: "A sample pilot arc",
-    timeline: [
-      { title: "Name a narrow question", detail: "For example: can boundaries be explained clearly?", tone: "warm" },
-      { title: "Review the concept", detail: "Discuss the experience before discussing any rollout.", tone: "cool" },
-      { title: "Keep claims modest", detail: "Examples are labeled, and no result is implied.", tone: "plain" },
-    ],
-    sideTitle: "A transparent starting point", sideCopy: "The sponsor view is about possible design questions, not evidence of impact or a live program.", sideList: ["No live participant data", "No performance promises", "No automatic eligibility decisions"],
-  },
-  lead: {
-    label: "Program lead view", eyebrow: "A design review surface — simulated", title: "Keep the people-facing promise smaller than the system behind it.",
-    description: "Use this concept view to talk through understandable boundaries, language, and situations that should stay outside the product.", metric: "Illustrative: 5 review prompts", metricDetail: "Example count only — not a readiness assessment.", timelineTitle: "A review conversation",
-    timeline: [
-      { title: "Start with plain language", detail: "Describe the experience without making guarantees.", tone: "warm" },
-      { title: "Test the boundary", detail: "Ask what each view should never display.", tone: "cool" },
-      { title: "Document the limit", detail: "Make the non-goals visible in the interface itself.", tone: "plain" },
-    ],
-    sideTitle: "Built for review, not rollout", sideCopy: "The concept offers a shared vocabulary for program teams before any institutional commitment is made.", sideList: ["No ranking of students", "No automated action", "No claims about effectiveness"],
-  },
-  ops: {
-    label: "Program ops view", eyebrow: "An implementation sandbox — simulated", title: "Inspect the rules before you imagine the workflow.",
-    description: "This sample makes policy choices legible: which categories do not belong here, which actions are off limits, and where a human review would begin.", metric: "Illustrative: 6 policy checks", metricDetail: "Example checklist only — it does not validate a real program.", timelineTitle: "A policy-first setup",
-    timeline: [
-      { title: "State what stays out", detail: "The demo has no personal records, messaging, or campus feed.", tone: "warm" },
-      { title: "Show the rule in context", detail: "Every sample view includes the same visible limitation.", tone: "cool" },
-      { title: "Route uncertainty to review", detail: "The concept does not make decisions about people.", tone: "plain" },
-    ],
-    sideTitle: "A small operating boundary", sideCopy: "The inspector below is a conversation surface, not a policy engine or an administrative console.", sideList: ["No account provisioning", "No institution integration", "No background data collection"],
-  },
+const copy: Record<DemoPersona, PersonaCopy> = {
+  student: { label: "Student view", eyebrow: "Student-directed task boundary — simulated", title: "See an example task before anything is shared.", description: "This static concept shows a student-directed managed-service workflow without collecting a request, profile, or schedule.", metric: "Illustrative: 1 task awaiting review", metricDetail: "Invented status only — no task has been created.", taskTitle: "Example: confirm welcome-week choices", taskDetail: "A made-up request displayed only to explain the lifecycle.", coverage: "Illustrative coverage: review window shown", approval: "Illustrative approval: student boundary first", privacy: "No student information is entered or retained", boundaryTitle: "The student sets the example boundary", boundaryCopy: "The interface makes the approval point visible before a task is represented to anyone else.", boundaryList: ["No forms or account", "No messages or contact channel", "No school record connection"] },
+  parent: { label: "Your College Mom • parent-facing view", eyebrow: "Parent-facing concept surface — simulated", title: "Understand the example boundary without seeing a student profile.", description: "Your College Mom appears only in this parent-facing mockup. It is not a live parent portal or a channel for a request.", metric: "Illustrative: 1 approved summary", metricDetail: "Invented status only — no family account exists.", taskTitle: "Example: approved summary", taskDetail: "A fictional summary with deliberately limited detail.", coverage: "Illustrative coverage: a limited window only", approval: "Illustrative approval: shown before summary", privacy: "No student profile, messages, or location history", boundaryTitle: "A parent sees the boundary, not a dossier", boundaryCopy: "The example focuses on what a parent-facing summary would exclude as much as what it could show.", boundaryList: ["No private conversation view", "No location history", "No hidden score or ranking"] },
+  sponsor: { label: "Sponsor view", eyebrow: "Sponsorship conversation surface — simulated", title: "Explore the model without turning sponsorship into a school program.", description: "This fictional view frames a sponsor conversation around a managed-service model, defined approvals, and limits on what can be represented.", metric: "Illustrative: 3 pilot questions", metricDetail: "Fictional count — not a forecast, outcome, or partnership.", taskTitle: "Example: sponsor pilot question", taskDetail: "A mock discussion item about making boundaries legible.", coverage: "Illustrative coverage: no service commitment", approval: "Illustrative approval: no eligibility decision", privacy: "No participant, school, or sponsor records", boundaryTitle: "Sponsorship is not institutional enrollment", boundaryCopy: "The concept does not depict a school program, school integration, campus directory, or participant roster.", boundaryList: ["No school affiliation claimed", "No impact promise", "No automatic eligibility"] },
+  careLead: { label: "Care Lead view", eyebrow: "Care coordination view — simulated", title: "Review a sample handoff without receiving a real request.", description: "The Care Lead surface makes the coverage and approval steps visible while keeping the preview outside a real service workflow.", metric: "Illustrative: 1 review queue item", metricDetail: "Invented queue state — no one is assigned or contacted.", taskTitle: "Example: prepare a limited handoff", taskDetail: "A fictional task used to show a transparent sequence, not a care record.", coverage: "Illustrative coverage: named review window", approval: "Illustrative approval: boundary checked", privacy: "No record, note, or personal detail", boundaryTitle: "A lead cannot infer more than the task boundary", boundaryCopy: "The preview has no intake, escalation, message, or case-management capability.", boundaryList: ["No real task assignment", "No outreach workflow", "No personal record access"] },
+  ops: { label: "Ops view", eyebrow: "Policy-first operations surface — simulated", title: "Inspect the operating boundary before you imagine a workflow.", description: "This static view turns lifecycle, coverage, approval, and privacy constraints into visible product language rather than hidden system behavior.", metric: "Illustrative: 4 boundary checks", metricDetail: "Example checklist only — it validates no real operation.", taskTitle: "Example: boundary review", taskDetail: "A fictional task object with no connected system behind it.", coverage: "Illustrative coverage: no operational schedule", approval: "Illustrative approval: no automated action", privacy: "No collected or persisted data", boundaryTitle: "The policy inspector is a discussion tool", boundaryCopy: "It is not a policy engine, administrative console, or source of authority.", boundaryList: ["No provisioning", "No institution integration", "No background collection"] },
 };
-
+const lifecycle: LifecycleStep[] = [
+  { title: "Requested", detail: "Example request only; it is never submitted.", tone: "warm" },
+  { title: "Coverage checked", detail: "Illustrative review window; not a staffing promise.", tone: "cool" },
+  { title: "Boundary approved", detail: "Simulated approval point; no person is asked.", tone: "plain" },
+  { title: "Closed in preview", detail: "The static lifecycle ends here; no handoff occurs.", tone: "warm" },
+];
 function cx(...values: Array<string | false | undefined>) { return values.filter(Boolean).join(" "); }
 function Mark({ children }: { children: ReactNode }) { return <span className="simulated-mark">{children}</span>; }
 function PolicyItem({ title, children }: { title: string; children: ReactNode }) { return <article className="policy-item"><h3>{title}</h3><p>{children}</p></article>; }
 
 export function App({ state, onStateChange, className }: AppProps) {
-  const [uncontrolledState, setUncontrolledState] = useState<DemoUiState>(defaultState);
-  const isControlled = state !== undefined;
-  const current = useMemo(() => (isControlled ? { ...defaultState, ...state } : uncontrolledState), [isControlled, state, uncontrolledState]);
-  const update = (patch: Partial<DemoUiState>) => { const next = { ...current, ...patch }; if (!isControlled) setUncontrolledState(next); onStateChange?.(next); };
-  const selected = content[current.persona];
-  const selectedScenario = scenarios.find(({ id }) => id === current.scenario) ?? scenarios[0];
+  const [internal, setInternal] = useState<DemoUiState>(defaults);
+  const controlled = state !== undefined;
+  const current = controlled ? { ...defaults, ...state } : internal;
+  const update = (patch: Partial<DemoUiState>) => { const next = { ...current, ...patch }; if (!controlled) setInternal(next); onStateChange?.(next); };
+  const selected = copy[current.persona];
+  const scenario = scenarios.find((item) => item.id === current.scenario) ?? scenarios[0];
   const titleId = useId();
 
-  return (
-    <div className={cx("college-mom-demo", className)}>
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <header className="site-header">
-        <a className="brand" href="#main-content" aria-label="Campus Commons concept demo home"><span className="brand-dot" aria-hidden="true" /><span>Campus Commons</span><small>concept demo</small></a>
-        <div className="header-status" aria-label="Demonstration status"><span aria-hidden="true">◇</span> Simulated environment</div>
-      </header>
-      <aside className="disclosure-banner" aria-label="Demonstration disclosure"><div><strong>Concept only.</strong> This interactive preview uses invented examples. It has no sign-in, no campus connection, no messages, and no live information.</div><a href="#limits">Read the limits <span aria-hidden="true">↓</span></a></aside>
-      <main id="main-content" className="demo-shell" tabIndex={-1}>
-        <nav className="persona-nav" aria-label="View as simulated persona">
-          <div className="nav-label"><span>View as</span> <Mark>simulated</Mark></div>
-          <div className="persona-buttons">{personas.map((persona) => <button key={persona.id} type="button" className={cx("persona-button", current.persona === persona.id && "is-active")} aria-pressed={current.persona === persona.id} onClick={() => update({ persona: persona.id, focus: "overview" })}><span className="full-label">{persona.label}</span><span className="short-label">{persona.short}</span></button>)}</div>
-        </nav>
-        <section className="hero-card" aria-labelledby={titleId}>
-          <div className="hero-copy"><p className="eyebrow">{selected.eyebrow}</p><h1 id={titleId}>{selected.title}</h1><p className="lede">{selected.description}</p><div className="hero-actions"><a className="button button-primary" href="#scenario">Try the sample controls <span aria-hidden="true">→</span></a><a className="text-link" href="#policy-inspector" onClick={() => update({ showInspector: true, focus: "limits" })}>Inspect the limits</a></div></div>
-          <aside className="metric-card" aria-label="Illustrative metric"><p className="metric-kicker">Illustrative example</p><strong>{selected.metric}</strong><p>{selected.metricDetail}</p><span className="metric-foot">Not measured. Not stored. <Mark>Simulated</Mark></span></aside>
-        </section>
-        <section className="content-grid" aria-label={selected.label + " sample content"}>
-          <article className="timeline-card"><div className="section-heading"><div><p className="eyebrow">{selected.label}</p><h2>{selected.timelineTitle}</h2></div><span className="quiet-chip">Example path</span></div><ol className="timeline-list">{selected.timeline.map((item, index) => <li key={item.title} className="timeline-item"><span className={cx("timeline-number", "tone-" + item.tone)} aria-hidden="true">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.detail}</p></div></li>)}</ol></article>
-          <aside className="boundary-card"><p className="eyebrow">Visible boundary</p><h2>{selected.sideTitle}</h2><p>{selected.sideCopy}</p><ul>{selected.sideList.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul><a href="#limits" className="text-link">What this demo does not do</a></aside>
-        </section>
-        <section id="scenario" className="scenario-card" aria-labelledby="scenario-title"><div className="scenario-intro"><p className="eyebrow">Scenario controls <Mark>simulated</Mark></p><h2 id="scenario-title">Change the sample, not a person.</h2><p>These controls only revise the invented copy on this page. Nothing is sent, saved, or connected to an account.</p></div><fieldset className="scenario-controls"><legend>Choose an illustrative situation</legend><div className="scenario-options">{scenarios.map((scenario) => <button key={scenario.id} type="button" className={cx("scenario-option", current.scenario === scenario.id && "is-selected")} aria-pressed={current.scenario === scenario.id} onClick={() => update({ scenario: scenario.id, focus: "overview" })}>{scenario.label}</button>)}</div><p className="scenario-result" aria-live="polite"><strong>{selectedScenario.label}:</strong> {selectedScenario.description}</p></fieldset></section>
-        <section id="policy-inspector" className="inspector-card" aria-labelledby="inspector-title"><div className="inspector-heading"><div><p className="eyebrow">Policy inspector <Mark>simulated</Mark></p><h2 id="inspector-title">The product boundary, in plain language.</h2></div><button type="button" className="button button-quiet" aria-expanded={current.showInspector} onClick={() => update({ showInspector: !current.showInspector, focus: "limits" })}>{current.showInspector ? "Collapse detail" : "Show detail"}</button></div><p className="inspector-summary">A concept should be easy to question. These are interface principles for the demo, not a legal policy or a deployed system.</p>{current.showInspector && <div className="policy-grid"><PolicyItem title="Personal information">The preview does not ask for, receive, or retain personal information.</PolicyItem><PolicyItem title="Sharing boundary">Any sharing shown here is invented and visibly bounded; there is no account, feed, or message channel.</PolicyItem><PolicyItem title="Automated decisions">The concept does not classify, rank, recommend, or take action about anyone.</PolicyItem><PolicyItem title="Institutional connection">The preview is not linked to a campus, school, directory, or operational system.</PolicyItem></div>}</section>
-        <section id="limits" className="limits-card" aria-labelledby="limits-title"><div><p className="eyebrow">Limitations</p><h2 id="limits-title">What this concept is — and is not.</h2></div><div className="limits-copy"><p>It is a visual conversation starter about understandable boundaries. It is not a service, a campus program, or a way to contact anyone.</p><ul><li>All names, counts, pathways, and summaries are illustrative.</li><li>No actions shown in this preview reach a person or an institution.</li><li>The demo does not provide advice, outreach, or contact pathways.</li></ul></div></section>
-      </main>
-      <footer className="site-footer"><span>Campus Commons concept demo</span><span>Designed for discussion, not production use.</span></footer>
-    </div>
-  );
+  return <div className={cx("college-mom-demo", className)}>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <header className="site-header">
+      <a className="brand" href="#main-content" aria-label="Harbor and Hall concept demo home"><span className="brand-dot" aria-hidden="true" /><span>Harbor &amp; Hall</span><small>concept demo</small></a>
+      <div className="header-status" aria-label="Demonstration status"><span aria-hidden="true">◇</span> Static simulated preview</div>
+    </header>
+    <aside className="disclosure-banner" aria-label="Demonstration disclosure"><div><strong>Concept only.</strong> This static preview uses invented examples. It has no accounts, payments, messaging, data storage, school connection, or live managed-service workflow.</div><a href="#limits">Read the limits <span aria-hidden="true">↓</span></a></aside>
+    <main id="main-content" className="demo-shell" tabIndex={-1}>
+      <nav className="persona-nav" aria-label="View as simulated persona"><div className="nav-label"><span>View as</span> <Mark>simulated</Mark></div><div className="persona-buttons">{personas.map((person) => <button key={person.id} type="button" className={cx("persona-button", current.persona === person.id && "is-active")} aria-pressed={current.persona === person.id} onClick={() => update({ persona: person.id })}><span className="full-label">{person.label}</span><span className="short-label">{person.short}</span></button>)}</div></nav>
+      <section className="hero-card" aria-labelledby={titleId}><div className="hero-copy"><p className="eyebrow">{selected.eyebrow}</p><h1 id={titleId}>{selected.title}</h1><p className="lede">{selected.description}</p><div className="hero-actions"><a className="button button-primary" href="#lifecycle">Inspect the example lifecycle <span aria-hidden="true">→</span></a><a className="text-link" href="#policy-inspector" onClick={() => update({ showInspector: true })}>Inspect the policy boundary</a></div></div><aside className="metric-card" aria-label="Illustrative metric"><p className="metric-kicker">Illustrative example</p><strong>{selected.metric}</strong><p>{selected.metricDetail}</p><span className="metric-foot">Not measured. Not stored. <Mark>Simulated</Mark></span></aside></section>
+      <section className="snapshot-strip" aria-label="Illustrative task controls"><article><span>Task lifecycle</span><strong>Example only</strong><p>Requested → closed in preview</p></article><article><span>Coverage</span><strong>Illustrative</strong><p>No staffing or availability promise</p></article><article><span>Approval</span><strong>Simulated boundary</strong><p>No request is routed to a person</p></article><article><span>Privacy boundary</span><strong>No input capture</strong><p>No profile or record is created</p></article></section>
+      <section className="content-grid" aria-label={selected.label + " example task"}><article className="timeline-card task-card"><div className="section-heading"><div><p className="eyebrow">Illustrative task object</p><h2>{selected.taskTitle}</h2></div><span className="quiet-chip">Not submitted</span></div><p className="task-detail">{selected.taskDetail}</p><dl className="task-meta"><div><dt>Coverage</dt><dd>{selected.coverage}</dd></div><div><dt>Approval</dt><dd>{selected.approval}</dd></div><div><dt>Privacy</dt><dd>{selected.privacy}</dd></div></dl></article><aside className="boundary-card"><p className="eyebrow">Privacy boundary</p><h2>{selected.boundaryTitle}</h2><p>{selected.boundaryCopy}</p><ul>{selected.boundaryList.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul><a href="#limits" className="text-link">What this preview does not do</a></aside></section>
+      <section id="lifecycle" className="lifecycle-card" aria-labelledby="lifecycle-title"><div className="section-heading"><div><p className="eyebrow">Task lifecycle <Mark>simulated</Mark></p><h2 id="lifecycle-title">A visible managed-service boundary.</h2></div><span className="quiet-chip">No live handoff</span></div><ol className="lifecycle-list">{lifecycle.map((step, index) => <li key={step.title}><span className={cx("timeline-number", "tone-" + step.tone)} aria-hidden="true">0{index + 1}</span><div><h3>{step.title}</h3><p>{step.detail}</p></div></li>)}</ol></section>
+      <section id="scenario" className="scenario-card" aria-labelledby="scenario-title"><div className="scenario-intro"><p className="eyebrow">Scenario controls <Mark>simulated</Mark></p><h2 id="scenario-title">Change the example, not a person.</h2><p>These controls revise only invented task copy. They do not create coverage, request approval, or contact a school, sponsor, parent, student, or Care Lead.</p></div><fieldset className="scenario-controls"><legend>Choose an illustrative situation</legend><div className="scenario-options">{scenarios.map((item) => <button key={item.id} type="button" className={cx("scenario-option", current.scenario === item.id && "is-selected")} aria-pressed={current.scenario === item.id} onClick={() => update({ scenario: item.id })}>{item.label}</button>)}</div><p className="scenario-result" aria-live="polite"><strong>{scenario.label}:</strong> {scenario.description}</p></fieldset></section>
+      <section id="policy-inspector" className="inspector-card" aria-labelledby="inspector-title"><div className="inspector-heading"><div><p className="eyebrow">Policy inspector <Mark>simulated</Mark></p><h2 id="inspector-title">The operating boundary, in plain language.</h2></div><button type="button" className="button button-quiet" aria-expanded={current.showInspector} onClick={() => update({ showInspector: !current.showInspector })}>{current.showInspector ? "Collapse detail" : "Show detail"}</button></div><p className="inspector-summary">This is an interface for questioning a concept. It is not a legal policy, a service agreement, or a deployed operating system.</p>{current.showInspector && <div className="policy-grid"><PolicyItem title="Task lifecycle">The preview represents an invented task only. It cannot receive, assign, route, or close a real request.</PolicyItem><PolicyItem title="Coverage boundary">Any coverage label is illustrative; it is not a promise of staffing, response, access, or availability.</PolicyItem><PolicyItem title="Approval boundary">The preview does not obtain consent, verify identity, make eligibility decisions, or contact a person.</PolicyItem><PolicyItem title="Sponsorship and privacy">No school program, school partnership, account, profile, personal record, or message channel exists in this demo.</PolicyItem></div>}</section>
+      <section id="limits" className="limits-card" aria-labelledby="limits-title"><div><p className="eyebrow">Limitations</p><h2 id="limits-title">A concept surface, not a live service.</h2></div><div className="limits-copy"><p>Harbor &amp; Hall is a neutral visual brand for this static prototype. Your College Mom appears only as a parent-facing concept label.</p><ul><li>All task states, coverage labels, approvals, and metrics are illustrative.</li><li>No interaction reaches a student, parent, sponsor, school, Care Lead, or operations team.</li><li>The preview does not provide advice, outreach, or contact pathways.</li></ul></div></section>
+    </main>
+    <footer className="site-footer"><span>Harbor &amp; Hall concept demo</span><span>Designed for discussion, not production use.</span></footer>
+  </div>;
 }
-
 export default App;
