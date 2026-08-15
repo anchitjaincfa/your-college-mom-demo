@@ -9,7 +9,7 @@
   --paper: #ffffff;
   --rule: #cbd1da;
   --wash: #e8edf3;
-  --red: #a11f2e;
+  --red: #b4492e;
   --gold: #b8934d;
   --focus: #d2692d;
 }
@@ -39,7 +39,7 @@ body {
   width: min(1180px, calc(100% - 40px)); margin-inline: auto;
 }
 .wb-header {
-  min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  position: relative;   min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
   background: var(--paper); border-bottom: 1px solid var(--rule);
 }
 .wb-header::before, .wb-header::after {
@@ -104,7 +104,7 @@ body {
   letter-spacing: .035em; text-transform: uppercase; transition: background .16s ease, color .16s ease;
 }
 .wb-primary { border: 1px solid var(--red); background: var(--red); color: #fff; }
-.wb-primary:hover { background: #7e1623; }
+.wb-primary:hover { background: #8f341f; }
 .wb-secondary { border: 1px solid var(--navy); background: #fff; color: var(--navy); }
 .wb-trust-card {
   align-self: center; padding: 0 0 17px; border-top: 4px solid var(--gold); border-bottom: 1px solid var(--rule);
@@ -168,12 +168,12 @@ body {
 .wb-catalog button { display: flex; min-height: 190px; flex-direction: column; align-items: flex-start; gap: 9px; padding: 18px; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: #fff; text-align: left; }
 .wb-catalog button:hover, .wb-catalog button.is-selected { background: var(--navy); color: #fff; }
 .wb-catalog span { color: var(--red); font-size: .64rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-.wb-catalog button.is-selected span { color: #e9b9be; }
+.wb-catalog button:hover span, .wb-catalog button.is-selected span { color: #f3c8b9; }
 .wb-catalog strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.2rem; font-weight: 500; letter-spacing: -.03em; }
 .wb-catalog b { margin-top: auto; color: var(--navy); font-size: .84rem; }
-.wb-catalog button.is-selected b { color: #fff; }
+.wb-catalog button:hover b, .wb-catalog button.is-selected b { color: #fff; }
 .wb-catalog small { color: #68727c; font-size: .75rem; line-height: 1.35; }
-.wb-catalog button.is-selected small { color: #e0e9f5; }
+.wb-catalog button:hover small, .wb-catalog button.is-selected small { color: #e0e9f5; }
 .wb-detail-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 28px; align-items: center; margin-top: 16px; padding: 25px; border-left: 5px solid var(--red); background: var(--wash); }
 .wb-detail-card h3 { margin: 0 0 8px; color: var(--navy-deep); font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 500; letter-spacing: -.04em; }
 .wb-detail-card p:not(.wb-kicker) { margin: 0; color: #4f5a65; font-family: Georgia, "Times New Roman", serif; font-size: .9rem; line-height: 1.55; }
@@ -196,7 +196,7 @@ body {
 .wb-policy-layout input { accent-color: var(--red); margin-top: 2px; }
 .wb-decision { padding: 24px; border: 1px solid var(--rule); border-top: 5px solid; }
 .wb-decision.allow { border-top-color: var(--navy); background: #edf3fa; }
-.wb-decision.deny { border-top-color: var(--red); background: #fff6f6; }
+.wb-decision.deny { border-top-color: var(--red); background: #fff8f4; }
 .wb-decision > p { margin: 0 0 6px; font-size: .68rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
 .wb-decision.allow > p, .wb-decision.allow strong { color: var(--navy); }
 .wb-decision.deny > p, .wb-decision.deny strong { color: var(--red); }
@@ -213,7 +213,7 @@ body {
 .wb-scenario-grid p:not(.wb-kicker) { color: var(--muted); font-family: Georgia, "Times New Roman", serif; font-size: .88rem; line-height: 1.55; }
 .wb-scenario-grid button { margin-top: 9px; }
 .wb-limitations { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); gap: 48px; padding: clamp(27px, 4vw, 45px); border-top: 5px solid var(--red); background: var(--navy-deep); }
-.wb-limitations .wb-kicker { color: #eab1b8; }
+.wb-limitations .wb-kicker { color: #f0c5b3; }
 .wb-limitations h2 { color: #fff; }
 .wb-limitations p:not(.wb-kicker) { margin: 0 0 14px; color: #dbe5f1; font-family: Georgia, "Times New Roman", serif; font-size: .91rem; line-height: 1.62; }
 .wb-footer { display: flex; justify-content: space-between; gap: 15px; padding: 20px 0 34px; color: #66717c; font-size: .73rem; }
