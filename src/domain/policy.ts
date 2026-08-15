@@ -15,7 +15,7 @@ export const DEFAULT_DENY_RULE = rule(
   'Access is denied unless an explicit least-privilege rule grants this actor, capability, and resource combination.',
 );
 
-export const POLICY_MATRIX = Object.freeze({
+export const POLICY_MATRIX: PolicyMatrix = Object.freeze({
   provider: Object.freeze({
     'read-content': Object.freeze({
       'private-artifact': rule('POL-PRV-001', 'Providers may read private artifacts required for their assigned support workflow.'),
@@ -57,7 +57,7 @@ export const POLICY_MATRIX = Object.freeze({
       'handoff-brief': rule('POL-SYS-002', 'The system may render a pre-sanitized handoff projection from a provider statement.'),
     }),
   }),
-} satisfies PolicyMatrix);
+});
 
 export function decideAccess(request: PolicyRequest): PolicyDecision {
   const ruleForRequest = POLICY_MATRIX[request.actor.role][request.capability]?.[request.resource];
