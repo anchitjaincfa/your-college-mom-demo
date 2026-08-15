@@ -8,7 +8,7 @@ import {
   SEED_PROVIDER_STATEMENTS,
   toSponsorProjection,
 } from '../domain'
-import type { Actor, Capability, PolicyRequest, ResourceKind } from '../domain'
+import type { PolicyRequest } from '../domain'
 
 type Persona = 'student' | 'parent' | 'sponsor' | 'lead' | 'ops'
 type Tab = 'overview' | 'requests' | 'privacy' | 'policy' | 'scenarios'
@@ -86,11 +86,19 @@ export function OperationalWorkbench() {
   }
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    } catch {
+      // Storage can be blocked; the concept still works as an in-memory demonstration.
+    }
   }, [state])
 
   const reset = () => {
-    window.localStorage.removeItem(STORAGE_KEY)
+    try {
+      window.localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // Resetting in-memory state is still safe when browser storage is unavailable.
+    }
     setState(defaultState)
     setAnnouncement('Demo state reset. No account or request was created.')
   }
@@ -100,7 +108,7 @@ export function OperationalWorkbench() {
     <a className="wb-skip" href="#demo-main">Skip to workspace</a>
     <header className="wb-header">
       <div className="wb-brand"><span className="wb-brand-mark" aria-hidden="true">H</span><span>Harbor &amp; Hall</span><b>CONCEPT DEMO</b></div>
-      <div className="wb-status">{icon('ºw^~)Þw')} Simulated data only <button type="button" onClick={reset}>Reset demo</button></div>
+      <div className="wb-status">{icon('demo')} Simulated data only <button type="button" onClick={reset}>Reset demo</button></div>
     </header>
 
     <aside className="wb-banner" aria-label="Demonstration limitation">
@@ -138,7 +146,7 @@ export function OperationalWorkbench() {
       </section>
 
       <nav className="wb-tabs" aria-label="Demo workspace sections">
-        {tabs.map((item) => <button key={item.id} type="button" className={item.id === state.tab ? 'is-current' : ''} aria-current={item.id === state.tab ? 'page' : undefined} onClick={() => set({ tab: item.id }, item.label + ' opened.')}>{item.label}</button>)}
+        {tabs.map((item) => <button key={item.id} type="button" className={item.id === state.tab ? 'is-current' : ''} aria-pressed={item.id === state.tab} onClick={() => set({ tab: item.id }, item.label + ' opened.')}>{item.label}</button>)}
       </nav>
 
       <div className="wb-live" aria-live="polite">{announcement}</div>
@@ -222,7 +230,7 @@ function Visibility() {
   ]
   return <section className="wb-section">
     <div className="wb-section-heading"><div><p className="wb-kicker">Disclosure model</p><h2>Parents buy outcomes, not observation.</h2><p>Every table value is a concept-level representation. A real implementation must enforce these boundaries on the server, never in browser code alone.</p></div><span className="wb-chip">NO LOCATION TRACKING</span></div>
-    <div className="wb-table-wrap"><table><thead><tr><th>Artifact</th><th>Student</th><th>Sponsor</th><th>Care Lead</th><th>Ops</th></tr></thead><tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={cell} className={index > 0 && cell === 'Hidden' ? 'wb-hidden' : ''}>{cell}</td>)}</tr>)}</tbody></table></div>
+    <div className="wb-table-wrap"><table><thead><tr><th scope="col">Artifact</th><th scope="col">Student</th><th scope="col">Sponsor</th><th scope="col">Care Lead</th><th scope="col">Ops</th></tr></thead><tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={row[0] + '-' + index} className={index > 0 && cell === 'Hidden' ? 'wb-hidden' : ''}>{cell}</td>)}</tr>)}</tbody></table></div>
     <div className="wb-note"><strong>Hard boundary:</strong> Sponsor access to message content is structurally absent from the projection type and has no configurable override in this demo.</div>
   </section>
 }
