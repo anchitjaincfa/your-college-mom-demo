@@ -89,7 +89,7 @@ describe('audience projections and canaries', () => {
 
   it('keeps every unique private canary out of sponsor, handoff, and audit projections', () => {
     const sponsor = toSponsorProjection(SEED_PROVIDER_STATEMENTS, '2026-W33');
-    const handoff = toHandoffProjection(SEED_PROVIDER_STATEMENTS[1]);
+    const handoff = toHandoffProjection(SEED_PROVIDER_STATEMENTS[1]!);
     const deniedRequest: PolicyRequest = {
       actor: sponsorActor,
       capability: 'read-content',
