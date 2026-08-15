@@ -55,6 +55,8 @@ function actionForNotice(notice: ProviderNotice): string {
       return 'Offer the standard check-in at the next planned contact.';
     case ProviderNotice.BackupActivated:
       return 'Use the backup desk workflow and confirm operational coverage.';
+    default:
+      throw new Error('Unsupported provider notice.');
   }
 }
 
