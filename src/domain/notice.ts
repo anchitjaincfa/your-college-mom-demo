@@ -8,11 +8,10 @@ export enum ProviderNotice {
   BackupActivated = 'BACKUP_ACTIVATED',
 }
 
-export const PROVIDER_NOTICES: readonly ProviderNotice[] = Object.freeze([
-  ProviderNotice.RoutineSupport,
-  ProviderNotice.SupportCheckIn,
-  ProviderNotice.BackupActivated,
-]);
+/** Derived from the enum so adding a notice cannot desynchronize runtime validation. */
+export const PROVIDER_NOTICES: readonly ProviderNotice[] = Object.freeze(
+  Object.values(ProviderNotice) as ProviderNotice[],
+);
 
 export function isProviderNotice(value: unknown): value is ProviderNotice {
   return typeof value === 'string' && PROVIDER_NOTICES.includes(value as ProviderNotice);
